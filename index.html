@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Koperasi Kariah An Najah Berhad - Dashboard Sewa Tapak Niaga</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js untuk carta interaktif -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f7f6;
+    }
+    /* Animasi toast notifikasi */
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-animate {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Header Utama -->
+  <header class="bg-gradient-to-r from-brand-900 via-brand-800 to-teal-800 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <!-- Ikon Koperasi / Surau -->
+          <div class="w-12 h-12 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-emerald-100" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 10h.01M15 10h.01" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Sistem Pemantauan Sewa Premis</p>
+            <h1 class="text-lg sm:text-2xl font-bold leading-tight">Koperasi Kariah An Najah Berhad</h1>
+            <p class="text-xs sm:text-sm text-emerald-100/90 mt-0.5">Dashboard Sewa Tapak Niaga (Tarikh Akhir: 5 Haribulan • Agrobank Putrajaya)</p>
+          </div>
+        </div>
+
+        <!-- Kawalan Bulan & Muat Turun CSV -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative">
+            <label for="monthSelect" class="sr-only">Pilih Bulan</label>
+            <select id="monthSelect" class="appearance-none bg-white/15 hover:bg-white/20 text-white border border-white/30 rounded-xl pl-4 pr-10 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-300 cursor-pointer transition">
+              <!-- Diisi melalui JavaScript -->
+            </select>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-100 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+
+          <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-2 bg-emerald-400 hover:bg-emerald-300 text-brand-900 font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+            </svg>
+            <span>Muat Turun CSV</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Kandungan Utama -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 4 Kad KPI Utama -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Jumlah Lot / Premis -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Jumlah Lot / Premis</p>
+          <p id="kpiTotalUnits" class="text-3xl font-extrabold text-slate-800 mt-1">14</p>
+          <p class="text-xs text-slate-500 mt-1">4 Kiosk • 8 Gerai • 2 Vending</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 2: Jumlah Kutipan Semasa -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Jumlah Kutipan Semasa</p>
+          <p id="kpiCollectedAmount" class="text-3xl font-extrabold text-brand-700 mt-1">RM 4,160</p>
+          <p id="kpiCollectedCount" class="text-xs font-medium text-brand-600 mt-1">12 sudah bayar</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 3: Jumlah Tertunggak -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Jumlah Tertunggak</p>
+          <p id="kpiPendingAmount" class="text-3xl font-extrabold text-rose-600 mt-1">RM 510</p>
+          <p id="kpiPendingCount" class="text-xs font-medium text-rose-500 mt-1">2 belum bayar</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 4: Jangkaan Kutipan Penuh & Peratusan -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Jangkaan Kutipan Penuh</p>
+            <p id="kpiTargetAmount" class="text-3xl font-extrabold text-slate-800 mt-1">RM 4,670</p>
+          </div>
+          <span id="kpiPercentBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-brand-800">85.7%</span>
+        </div>
+        <div class="mt-3">
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="kpiProgressBar" class="h-full bg-brand-600 rounded-full transition-all duration-500" style="width: 85.7%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Carta Visual Interaktif -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Carta Pai / Donut: Status Bayaran -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Pecahan Status Bayaran</h2>
+            <p class="text-xs text-slate-500">Awal / Tepat Masa vs Lewat vs Belum Bayar</p>
+          </div>
+          <span id="chartMonthLabel1" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">Disember 2026</span>
+        </div>
+        <div class="relative flex-1 min-h-[250px] flex items-center justify-center">
+          <canvas id="statusDonutChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Carta Palang: Perbandingan Kutipan vs Tunggakan mengikut Kategori -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Kutipan vs Tunggakan Mengikut Kategori</h2>
+            <p class="text-xs text-slate-500">Jumlah dalam Ringgit Malaysia (RM)</p>
+          </div>
+          <span id="chartMonthLabel2" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">Disember 2026</span>
+        </div>
+        <div class="relative flex-1 min-h-[250px]">
+          <canvas id="categoryBarChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Jadual Senarai Peniaga & Kemas Kini Status Terus -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-800">Senarai Peniaga & Kemas Kini Status</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Klik butang status untuk mengemas kini bayaran secara langsung (KPI & carta berubah serta-merta).</p>
+        </div>
+
+        <!-- Penapis Kategori & Status -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1.5">
+            <label for="filterCategory" class="text-xs font-semibold text-slate-600">Kategori:</label>
+            <select id="filterCategory" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+              <option value="Semua">Semua</option>
+              <option value="Kiosk">Kiosk</option>
+              <option value="Gerai">Gerai</option>
+              <option value="Vending Machine">Vending Machine</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <label for="filterStatus" class="text-xs font-semibold text-slate-600">Status:</label>
+            <select id="filterStatus" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+              <option value="Semua">Semua</option>
+              <option value="Sudah Bayar">Sudah Bayar</option>
+              <option value="Tertunggak">Tertunggak</option>
+            </select>
+          </div>
+
+          <button id="markAllPaidBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 transition cursor-pointer">
+            Tanda Semua Sudah Bayar
+          </button>
+          <button id="resetMonthBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+            Set Semula Bulan Ini
+          </button>
+        </div>
+      </div>
+
+      <!-- Wrapper responsif untuk jadual -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-100">
+              <th class="px-5 py-3.5 font-semibold">No. Unit</th>
+              <th class="px-5 py-3.5 font-semibold">Kategori</th>
+              <th class="px-5 py-3.5 font-semibold">Nama Peniaga</th>
+              <th class="px-5 py-3.5 font-semibold text-right">Kadar (RM)</th>
+              <th class="px-5 py-3.5 font-semibold text-center">Status Bayaran</th>
+              <th class="px-5 py-3.5 font-semibold text-center">Ketepatan Masa</th>
+              <th class="px-5 py-3.5 font-semibold text-right">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody id="tenantsTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Baris peniaga dijana secara dinamik melalui JS -->
+          </tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="hidden py-10 text-center text-slate-500 text-sm">
+        Tiada rekod peniaga yang sepadan dengan penapis pilihan anda.
+      </div>
+    </section>
+
+    <!-- Nota Kaki Ringkas -->
+    <footer class="text-center text-xs text-slate-400 pb-4">
+      <p>Data disimpan secara automatik di pelayar (<em>localStorage</em>) supaya kemas kini anda tidak hilang apabila halaman dimuat semula.</p>
+      <p class="mt-1">Koperasi Kariah An Najah Berhad • Sebarang pertanyaan: Tn Hj Roslan Husin</p>
+    </footer>
+  </main>
+
+  <!-- Notifikasi Toast (pengganti alert) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // Senarai bulan yang tersedia
+    const MONTHS = [
+      'Disember 2026',
+      'Jan 2027', 'Feb 2027', 'Mac 2027', 'Apr 2027',
+      'Mei 2027', 'Jun 2027', 'Jul 2027', 'Ogos 2027',
+      'Sep 2027', 'Okt 2027', 'Nov 2027', 'Dis 2027'
+    ];
+
+    // Data asas 14 peniaga (mengikut maklumat sebenar Disember 2026)
+    const BASE_TENANTS = [
+      { id: 'K1', category: 'Kiosk', name: 'Kak Ida', rate: 450, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'K2', category: 'Kiosk', name: 'Mama & kakak cafe', rate: 450, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'K3', category: 'Kiosk', name: 'Kak Siti', rate: 450, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'K4', category: 'Kiosk', name: 'En Ekhmal', rate: 450, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'G1', category: 'Gerai', name: 'Wak & Yana', rate: 300, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'G2', category: 'Gerai', name: 'Amir', rate: 300, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'G3', category: 'Gerai', name: 'Yanie & Emak Yanie', rate: 300, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'G4', category: 'Gerai', name: 'Acap & Maisarah', rate: 300, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'G5', category: 'Gerai', name: 'Zaidi', rate: 300, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'G6', category: 'Gerai', name: 'Din', rate: 300, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'G7', category: 'Gerai', name: 'Sam', rate: 300, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' },
+      { id: 'G8', category: 'Gerai', name: 'Hj Abd Rahman', rate: 250, decStatus: 'Tertunggak', decTiming: 'Belum Bayar' },
+      { id: 'V1', category: 'Vending Machine', name: 'En Azman', rate: 260, decStatus: 'Tertunggak', decTiming: 'Belum Bayar' },
+      { id: 'V2', category: 'Vending Machine', name: 'En Azhar', rate: 260, decStatus: 'Sudah Bayar', decTiming: 'Awal / Tepat Masa' }
+    ];
+
+    const STORAGE_KEY = 'koperasi_an_najah_sewa_data_v1';
+
+    // Jana data lalai untuk semua bulan
+    function createDefaultMonthData(monthName) {
+      return BASE_TENANTS.map(t => {
+        if (monthName === 'Disember 2026') {
+          return {
+            id: t.id,
+            category: t.category,
+            name: t.name,
+            rate: t.rate,
+            status: t.decStatus,
+            timing: t.decTiming
+          };
+        }
+        // Bulan 2027 bermula dengan status Tertunggak supaya mudah dikemas kini oleh bendahari
+        return {
+          id: t.id,
+          category: t.category,
+          name: t.name,
+          rate: t.rate,
+          status: 'Tertunggak',
+          timing: 'Belum Bayar'
+        };
+      });
+    }
+
+    // Muat data dari localStorage atau guna lalai
+    function loadAllData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return JSON.parse(saved);
+        }
+      } catch (e) {
+        console.warn('Tidak dapat membaca localStorage:', e);
+      }
+      const initial = {};
+      MONTHS.forEach(m => {
+        initial[m] = createDefaultMonthData(m);
+      });
+      return initial;
+    }
+
+    function saveAllData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
+      } catch (e) {
+        console.warn('Tidak dapat menyimpan ke localStorage:', e);
+      }
+    }
+
+    // Keadaan aplikasi
+    let allData = loadAllData();
+    let currentMonth = 'Disember 2026';
+    let statusDonutChart = null;
+    let categoryBarChart = null;
+
+    // Rujukan elemen DOM
+    const monthSelect = document.getElementById('monthSelect');
+    const filterCategory = document.getElementById('filterCategory');
+    const filterStatus = document.getElementById('filterStatus');
+    const tenantsTableBody = document.getElementById('tenantsTableBody');
+    const emptyState = document.getElementById('emptyState');
+
+    // Format RM
+    function formatRM(num) {
+      return 'RM ' + Number(num).toLocaleString('en-MY');
+    }
+
+    // Papar notifikasi toast
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-brand-800 text-white' : 'bg-slate-800 text-white';
+      toast.className = `toast-animate pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 ${bgClass}`;
+      toast.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2800);
+    }
+
+    // Salin teks ke clipboard (serasi iFrame)
+    function copyToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (err) {
+        showToast('Gagal menyalin teks. Sila cuba lagi.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Jana pilihan bulan
+    function initMonthSelect() {
+      monthSelect.innerHTML = MONTHS.map(m =>
+        `<option value="${m}" class="text-slate-800 bg-white">${m}</option>`
+      ).join('');
+      monthSelect.value = currentMonth;
+    }
+
+    // Kira metrik & kemas kini Kad KPI
+    function updateKPIs(records) {
+      const totalUnits = records.length;
+      const targetAmount = records.reduce((sum, r) => sum + r.rate, 0);
+      const paidRecords = records.filter(r => r.status === 'Sudah Bayar');
+      const pendingRecords = records.filter(r => r.status === 'Tertunggak');
+
+      const collectedAmount = paidRecords.reduce((sum, r) => sum + r.rate, 0);
+      const pendingAmount = pendingRecords.reduce((sum, r) => sum + r.rate, 0);
+      const percent = totalUnits > 0 ? ((paidRecords.length / totalUnits) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('kpiTotalUnits').textContent = totalUnits;
+      document.getElementById('kpiCollectedAmount').textContent = formatRM(collectedAmount);
+      document.getElementById('kpiCollectedCount').textContent = `${paidRecords.length} sudah bayar`;
+      document.getElementById('kpiPendingAmount').textContent = formatRM(pendingAmount);
+      document.getElementById('kpiPendingCount').textContent = `${pendingRecords.length} belum bayar`;
+      document.getElementById('kpiTargetAmount').textContent = formatRM(targetAmount);
+      document.getElementById('kpiPercentBadge').textContent = `${percent}%`;
+      document.getElementById('kpiProgressBar').style.width = `${percent}%`;
+
+      document.getElementById('chartMonthLabel1').textContent = currentMonth;
+      document.getElementById('chartMonthLabel2').textContent = currentMonth;
+    }
+
+    // Kemas kini Carta Donut & Carta Palang
+    function updateCharts(records) {
+      const awalCount = records.filter(r => r.status === 'Sudah Bayar' && r.timing === 'Awal / Tepat Masa').length;
+      const lewatCount = records.filter(r => r.status === 'Sudah Bayar' && r.timing === 'Lewat').length;
+      const belumCount = records.filter(r => r.status === 'Tertunggak').length;
+
+      // Data Carta Pai / Donut
+      const donutData = [awalCount, lewatCount, belumCount];
+      if (statusDonutChart) {
+        statusDonutChart.data.datasets[0].data = donutData;
+        statusDonutChart.update();
+      } else {
+        const ctx1 = document.getElementById('statusDonutChart').getContext('2d');
+        statusDonutChart = new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: ['Awal / Tepat Masa', 'Lewat', 'Belum Bayar'],
+            datasets: [{
+              data: donutData,
+              backgroundColor: ['#059669', '#f59e0b', '#e11d48'],
+              borderWidth: 2,
+              borderColor: '#ffffff',
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  usePointStyle: true,
+                  padding: 16,
+                  font: { family: 'Inter', size: 12, weight: '600' }
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => ` ${ctx.label}: ${ctx.raw} unit`
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Data Carta Palang mengikut kategori
+      const categories = ['Kiosk', 'Gerai', 'Vending Machine'];
+      const collectedByCat = categories.map(cat =>
+        records.filter(r => r.category === cat && r.status === 'Sudah Bayar').reduce((s, r) => s + r.rate, 0)
+      );
+      const pendingByCat = categories.map(cat =>
+        records.filter(r => r.category === cat && r.status === 'Tertunggak').reduce((s, r) => s + r.rate, 0)
+      );
+
+      if (categoryBarChart) {
+        categoryBarChart.data.datasets[0].data = collectedByCat;
+        categoryBarChart.data.datasets[1].data = pendingByCat;
+        categoryBarChart.update();
+      } else {
+        const ctx2 = document.getElementById('categoryBarChart').getContext('2d');
+        categoryBarChart = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: categories,
+            datasets: [
+              {
+                label: 'Sudah Bayar (RM)',
+                data: collectedByCat,
+                backgroundColor: '#059669',
+                borderRadius: 6,
+                maxBarThickness: 42
+              },
+              {
+                label: 'Tertunggak (RM)',
+                data: pendingByCat,
+                backgroundColor: '#e11d48',
+                borderRadius: 6,
+                maxBarThickness: 42
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  callback: (val) => 'RM ' + val,
+                  font: { family: 'Inter', size: 11 }
+                },
+                grid: { color: '#f1f5f9' }
+              },
+              x: {
+                ticks: { font: { family: 'Inter', size: 12, weight: '600' } },
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  usePointStyle: true,
+                  padding: 14,
+                  font: { family: 'Inter', size: 12, weight: '600' }
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => ` ${ctx.dataset.label}: ${formatRM(ctx.raw)}`
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // Jana jadual peniaga
+    function renderTable() {
+      const records = allData[currentMonth];
+      const catVal = filterCategory.value;
+      const statusVal = filterStatus.value;
+
+      const filtered = records.filter(r => {
+        const matchCat = catVal === 'Semua' || r.category === catVal;
+        const matchStatus = statusVal === 'Semua' || r.status === statusVal;
+        return matchCat && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        tenantsTableBody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      tenantsTableBody.innerHTML = filtered.map(item => {
+        const isPaid = item.status === 'Sudah Bayar';
+        const statusBtnClass = isPaid
+          ? 'bg-emerald-50 text-brand-700 border-emerald-200 hover:bg-emerald-100'
+          : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
+
+        const timingBadge = isPaid
+          ? `<select data-id="${item.id}" class="timing-select text-xs font-semibold rounded-lg px-2.5 py-1.5 border cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-500 ${
+              item.timing === 'Awal / Tepat Masa'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-amber-50 text-amber-700 border-amber-200'
+            }">
+              <option value="Awal / Tepat Masa" ${item.timing === 'Awal / Tepat Masa' ? 'selected' : ''}>Awal / Tepat Masa</option>
+              <option value="Lewat" ${item.timing === 'Lewat' ? 'selected' : ''}>Lewat</option>
+            </select>`
+          : `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-500">Belum Bayar</span>`;
+
+        const actionBtn = isPaid
+          ? `<span class="text-xs text-slate-400 font-medium">Selesai</span>`
+          : `<button type="button" data-id="${item.id}" class="whatsapp-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+              <span>Salin Peringatan WhatsApp</span>
+            </button>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3.5 font-bold text-slate-700 whitespace-nowrap">${item.id}</td>
+            <td class="px-5 py-3.5 whitespace-nowrap">
+              <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                item.category === 'Kiosk' ? 'bg-teal-50 text-teal-700' :
+                item.category === 'Gerai' ? 'bg-sky-50 text-sky-700' :
+                'bg-purple-50 text-purple-700'
+              }">${item.category}</span>
+            </td>
+            <td class="px-5 py-3.5 font-semibold text-slate-800 whitespace-nowrap">${item.name}</td>
+            <td class="px-5 py-3.5 text-right font-semibold text-slate-700 whitespace-nowrap">${formatRM(item.rate)}</td>
+            <td class="px-5 py-3.5 text-center whitespace-nowrap">
+              <button type="button" data-id="${item.id}" class="toggle-status-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${statusBtnClass}">
+                <span class="w-2 h-2 rounded-full ${isPaid ? 'bg-emerald-500' : 'bg-rose-500'}"></span>
+                <span>${item.status}</span>
+              </button>
+            </td>
+            <td class="px-5 py-3.5 text-center whitespace-nowrap">${timingBadge}</td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">${actionBtn}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Pasang pendengar acara (event listener) pada baris baharu
+      document.querySelectorAll('.toggle-status-btn').forEach(btn => {
+        btn.addEventListener('click', () => toggleStatus(btn.dataset.id));
+      });
+      document.querySelectorAll('.timing-select').forEach(sel => {
+        sel.addEventListener('change', (e) => updateTiming(sel.dataset.id, e.target.value));
+      });
+      document.querySelectorAll('.whatsapp-btn').forEach(btn => {
+        btn.addEventListener('click', () => copyWhatsappReminder(btn.dataset.id));
+      });
+    }
+
+    // Togol status Sudah Bayar <-> Tertunggak
+    function toggleStatus(tenantId) {
+      const record = allData[currentMonth].find(r => r.id === tenantId);
+      if (!record) return;
+
+      if (record.status === 'Sudah Bayar') {
+        record.status = 'Tertunggak';
+        record.timing = 'Belum Bayar';
+        showToast(`${record.name} (${record.id}) ditukar kepada Tertunggak.`, 'info');
+      } else {
+        record.status = 'Sudah Bayar';
+        record.timing = 'Awal / Tepat Masa';
+        showToast(`${record.name} (${record.id}) ditanda Sudah Bayar.`, 'success');
+      }
+      saveAllData();
+      refreshDashboard();
+    }
+
+    // Kemas kini ketepatan masa (Awal/Tepat Masa vs Lewat)
+    function updateTiming(tenantId, newTiming) {
+      const record = allData[currentMonth].find(r => r.id === tenantId);
+      if (!record) return;
+      record.timing = newTiming;
+      saveAllData();
+      refreshDashboard();
+    }
+
+    // Salin mesej peringatan WhatsApp peribadi
+    function copyWhatsappReminder(tenantId) {
+      const record = allData[currentMonth].find(r => r.id === tenantId);
+      if (!record) return;
+
+      const msg =
+`Assalamualaikum wbt ${record.name},
+
+*PERINGATAN BAYARAN SEWA TAPAK NIAGA (${currentMonth.toUpperCase()})*
+Koperasi Kariah An Najah Berhad
+
+Merujuk rekod kami, bayaran sewa bagi premis berikut masih belum diterima:
+• No. Unit / Premis: ${record.id} (${record.category})
+• Kadar Sewa: ${formatRM(record.rate)}
+
+Mohon kerjasama untuk membuat pembayaran ke akaun koperasi di *Agrobank Putrajaya*.
+
+Sekiranya bayaran telah dibuat, mohon abaikan mesej ini dan kongsikan resit untuk tujuan pengemaskinian rekod. Sebarang pertanyaan sila berhubung dengan Tn Hj Roslan Husin.
+
+Terima kasih atas kerjasama. Wassalamualaikum wbt.`;
+
+      copyToClipboard(msg, `Peringatan WhatsApp untuk ${record.name} disalin!`);
+    }
+
+    // Muat turun fail CSV bagi bulan semasa
+    function exportCurrentMonthCsv() {
+      const records = allData[currentMonth];
+      const headers = ['Bulan', 'No. Unit', 'Kategori', 'Nama Peniaga', 'Kadar Sewa (RM)', 'Status Bayaran', 'Ketepatan Masa'];
+      const rows = records.map(r => [
+        `"${currentMonth}"`,
+        `"${r.id}"`,
+        `"${r.category}"`,
+        `"${r.name.replace(/"/g, '""')}"`,
+        r.rate,
+        `"${r.status}"`,
+        `"${r.timing}"`
+      ]);
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Sewa_Koperasi_An_Najah_${currentMonth.replace(/\s+/g, '_')}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast(`Fail CSV (${currentMonth}) berjaya dimuat turun!`, 'success');
+    }
+
+    // Kemas kini keseluruhan paparan
+    function refreshDashboard() {
+      const records = allData[currentMonth];
+      updateKPIs(records);
+      updateCharts(records);
+      renderTable();
+    }
+
+    // Acara UI
+    monthSelect.addEventListener('change', (e) => {
+      currentMonth = e.target.value;
+      refreshDashboard();
+    });
+    filterCategory.addEventListener('change', renderTable);
+    filterStatus.addEventListener('change', renderTable);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCurrentMonthCsv);
+
+    document.getElementById('markAllPaidBtn').addEventListener('click', () => {
+      allData[currentMonth].forEach(r => {
+        r.status = 'Sudah Bayar';
+        if (r.timing === 'Belum Bayar') r.timing = 'Awal / Tepat Masa';
+      });
+      saveAllData();
+      refreshDashboard();
+      showToast(`Semua peniaga bulan ${currentMonth} ditanda Sudah Bayar.`, 'success');
+    });
+
+    document.getElementById('resetMonthBtn').addEventListener('click', () => {
+      allData[currentMonth] = createDefaultMonthData(currentMonth);
+      saveAllData();
+      refreshDashboard();
+      showToast(`Data bulan ${currentMonth} diset semula.`, 'info');
+    });
+
+    // Mulakan aplikasi
+    window.addEventListener('DOMContentLoaded', () => {
+      initMonthSelect();
+      refreshDashboard();
+    });
+  </script>
+</body>
+</html>
